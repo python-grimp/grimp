@@ -2,6 +2,11 @@
 Changelog
 =========
 
+latest
+------
+
+* Support standalone Python modules as graph roots, including alongside other root packages.
+
 3.20 (2026-11-13)
 -----------------
 

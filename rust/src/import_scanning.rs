@@ -215,6 +215,13 @@ fn _determine_module_filename(
     found_package: &FoundPackage,
     file_system: &Box<dyn FileSystem + Send + Sync>,
 ) -> io::Result<String> {
+    if module.name == found_package.name
+        && found_package.directory.ends_with(".py")
+        && file_system.exists(&found_package.directory)
+    {
+        return Ok(found_package.directory.clone());
+    }
+
     // TODO: could we do all this with &str instead of String?
     let top_level_components: Vec<String> =
         found_package.name.split(".").map(str::to_string).collect();

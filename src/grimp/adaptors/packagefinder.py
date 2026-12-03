@@ -24,16 +24,17 @@ class ImportLibPackageFinder(AbstractPackageFinder):
             msg = f"Could not find package '{package_name}' in your Python path."
             raise ValueError(msg)
 
-        if (
-            spec.has_location
-            and spec.origin
-            and (
-                not self._is_a_package(spec, file_system) or self._has_a_non_namespace_parent(spec)
-            )
-        ):
+        if spec.has_location and spec.origin:
+            if self._has_a_non_namespace_parent(spec):
+                raise exceptions.NotATopLevelModule
+            if not spec.submodule_search_locations and spec.origin.endswith(".py"):
+                return {spec.origin}
+            if not self._is_a_package(spec, file_system):
+                raise exceptions.NotATopLevelModule
+
+        if not spec.submodule_search_locations:
             raise exceptions.NotATopLevelModule
 
-        assert spec.submodule_search_locations  # This should be the case if spec.has_location.
         return set(spec.submodule_search_locations)
 
     def _is_a_package(self, spec: ModuleSpec, file_system: AbstractFileSystem) -> bool:

@@ -6,6 +6,29 @@ from grimp.domain.valueobjects import Module
 from tests.adaptors.filesystem import DEFAULT_MTIME, FakeFileSystem
 
 
+def test_standalone_module():
+    file_system = FakeFileSystem(
+        contents="""
+        /path/to/
+            entrypoint.py
+            unrelated.py
+        """,
+        mtime_map={"/path/to/entrypoint.py": 12340000.3},
+    )
+
+    result = ModuleFinder().find_package(
+        package_name="entrypoint",
+        package_directory="/path/to/entrypoint.py",
+        file_system=file_system,
+    )
+
+    assert result == FoundPackage(
+        name="entrypoint",
+        directory="/path/to/entrypoint.py",
+        module_files=frozenset({ModuleFile(module=Module("entrypoint"), mtime=12340000.3)}),
+    )
+
+
 def test_happy_path():
     module_finder = ModuleFinder()
     SOME_MTIME = 12340000.3

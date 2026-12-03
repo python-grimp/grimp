@@ -16,6 +16,20 @@ class ModuleFinder(modulefinder.AbstractModuleFinder):
     ) -> modulefinder.FoundPackage:
         self.file_system = file_system
 
+        if package_directory.endswith(".py"):
+            return modulefinder.FoundPackage(
+                name=package_name,
+                directory=package_directory,
+                module_files=frozenset(
+                    {
+                        modulefinder.ModuleFile(
+                            module=Module(package_name),
+                            mtime=file_system.get_mtime(package_directory),
+                        )
+                    }
+                ),
+            )
+
         module_files: list[modulefinder.ModuleFile] = []
 
         python_files, namespace_dirs = self._get_python_files_and_namespace_dirs_inside_package(

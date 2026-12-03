@@ -42,6 +42,9 @@ Building the graph
     # Multiple packages
     graph = grimp.build_graph('mypackage', 'anotherpackage', 'onemore')
 
+    # A standalone Python module, optionally alongside packages
+    graph = grimp.build_graph('entrypoint', 'mypackage')
+
     # Include imports of external packages
     graph = grimp.build_graph('mypackage', include_external_packages=True)
 
@@ -60,6 +63,12 @@ Building the graph
         must be the top level package (i.e. one with no dots in its name). In the special case of
         `namespace packages`_, the name of the *portion* may be supplied instead, for example ``'mynamespace.foo'``.
         If the portion is supplied, its ancestor packages will not be included in the graph.
+        A standalone ``.py`` module can also be supplied, for example ``'entrypoint'`` for
+        ``entrypoint.py``. Like packages, it must be importable on the Python path. Only that
+        source file is scanned, and it can be combined with other module or package roots.
+        Modules within regular packages must still be included through their top level package;
+        modules within a namespace package may be supplied individually, such as
+        ``'mynamespace.entrypoint'``. Built-in, extension and bytecode-only modules cannot be roots.
     :param tuple[str, ...] additional_package_names: Tuple of any additional package names. These can be
         supplied as positional arguments, as in the example above.
     :param bool, optional include_external_packages: Whether to include external packages in the import graph. If this is ``True``,
