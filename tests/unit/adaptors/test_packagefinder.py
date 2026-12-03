@@ -35,6 +35,10 @@ assets = (Path(__file__).parent.parent.parent / "assets").resolve()
             {str(assets / "namespacepackages" / "locationtwo" / "mynamespace" / "blue")},
         ),
         (
+            "mynamespace.yellow",
+            {str(assets / "namespacepackages" / "locationone" / "mynamespace" / "yellow.py")},
+        ),
+        (
             "mynamespace",
             {
                 str(assets / "namespacepackages" / "locationone" / "mynamespace"),
@@ -56,7 +60,6 @@ def test_determine_package_directories(package, expected):
         "testpackage.one.alpha",
         "testpackage.one.delta",
         "mynamespace.green.alpha",
-        "mynamespace.yellow",
     ),
 )
 def test_determine_package_directories_doesnt_support_non_top_level_modules(package):

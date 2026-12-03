@@ -19,6 +19,8 @@ class ModuleFile:
 class FoundPackage:
     """
     Set of modules found under a single package, together with metadata.
+
+    For a standalone root module, directory is the Python source filename.
     """
 
     name: str
@@ -37,6 +39,6 @@ class AbstractModuleFinder(abc.ABC):
         self, package_name: str, package_directory: str, file_system: AbstractFileSystem
     ) -> FoundPackage:
         """
-        Searches the package for all importable Python modules.
+        Search a package directory or standalone source file for Python modules.
         """
         raise NotImplementedError
