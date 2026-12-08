@@ -14,11 +14,11 @@ class SimplisticFileNamer(CacheFileNamer):
     """
     Simplistic version of the file namer that makes testing easier.
 
-    Does not base64 encode the data filenames.
+    Uses the graph identifier directly instead of hashing it.
     """
 
     @classmethod
-    def make_data_file_name(
+    def make_cache_key(
         cls,
         found_packages: set[FoundPackage],
         include_external_packages: bool,
@@ -27,51 +27,40 @@ class SimplisticFileNamer(CacheFileNamer):
         unsafe_name = cls.make_data_file_unique_string(
             found_packages, include_external_packages, exclude_type_checking_imports
         )
-        return f"{unsafe_name}.data.json"
+        return unsafe_name
 
 
 class TestCacheFileNamer:
-    def test_names_meta_cache_per_package(self):
-        result = CacheFileNamer.make_meta_file_name(
-            FoundPackage(
-                name="some-package",
-                directory="whatever",
-                module_files=set(),
-            )
-        )
-
-        assert result == "some-package.meta.json"
-
     @pytest.mark.parametrize(
         "include_external_packages, exclude_type_checking_imports, expected",
         (
             # Blake2B 20-character hash of "hyphenated-package,underscore_package".
-            (False, False, "a857d066514de048b7f94fa8d385e8bd7b048406.data.json"),
+            (False, False, "a857d066514de048b7f94fa8d385e8bd7b048406"),
             # Blake2B 20-character hash "hyphenated-package,underscore_package:external".
             (
                 True,
                 False,
-                "021977b6de56b09810ae52f5c9d067622c1ea30f.data.json",
+                "021977b6de56b09810ae52f5c9d067622c1ea30f",
             ),
             # Blake2B 20-character hash
             # "hyphenated-package,underscore_package:external:no_type_checking".
             (
                 True,
                 True,
-                "4c2deb1d787161187915e159b5a17ea8b27cd0d4.data.json",
+                "4c2deb1d787161187915e159b5a17ea8b27cd0d4",
             ),
             # Blake2B 20-character hash "hyphenated-package,underscore_package:no_type_checking".
             (
                 False,
                 True,
-                "815e7686179e2f3f817c130eec1121d53e62ff1c.data.json",
+                "815e7686179e2f3f817c130eec1121d53e62ff1c",
             ),
         ),
     )
-    def test_make_data_file_name(
+    def test_make_cache_key(
         self, include_external_packages, exclude_type_checking_imports, expected
     ):
-        result = CacheFileNamer.make_data_file_name(
+        result = CacheFileNamer.make_cache_key(
             found_packages={
                 FoundPackage(
                     name="hyphenated-package",
@@ -124,6 +113,18 @@ class TestCacheFileNamer:
 
 class TestCache:
     SOME_MTIME = 1676645081.4935088
+    MYPACKAGE_TIMESTAMPS = {
+        "mypackage.foo.unmodified": SOME_MTIME,
+        "mypackage.foo.modified": SOME_MTIME,
+    }
+    MYPACKAGE_META = json.dumps(MYPACKAGE_TIMESTAMPS)
+    BOTH_PACKAGES_META = json.dumps(
+        {
+            **MYPACKAGE_TIMESTAMPS,
+            "anotherpackage.unmodified": SOME_MTIME,
+            "anotherpackage.modified": SOME_MTIME,
+        }
+    )
     FILE_SYSTEM = rust.FakeBasicFileSystem(
         contents="""
             .grimp_cache/
@@ -143,14 +144,10 @@ class TestCache:
                 modified.py
         """,
         content_map={
-            ".grimp_cache/mypackage.meta.json": f"""{{
-                "mypackage.foo.unmodified": {SOME_MTIME},
-                "mypackage.foo.modified": {SOME_MTIME}
-            }}""",
-            ".grimp_cache/anotherpackage.meta.json": f"""{{
-                "anotherpackage.unmodified": {SOME_MTIME},
-                "anotherpackage.modified": {SOME_MTIME}
-            }}""",
+            ".grimp_cache/mypackage.meta.json": MYPACKAGE_META,
+            ".grimp_cache/mypackage:external.meta.json": MYPACKAGE_META,
+            ".grimp_cache/anotherpackage,mypackage.meta.json": BOTH_PACKAGES_META,
+            ".grimp_cache/anotherpackage,mypackage:external.meta.json": BOTH_PACKAGES_META,
             ".grimp_cache/mypackage.data.json": """{
                 "version": 2,
                 "imports_by_module": {
@@ -252,8 +249,9 @@ class TestCache:
             namer=SimplisticFileNamer,
         )
 
+        expected_meta_file = expected_data_file.replace(".data.json", ".meta.json")
         assert caplog.messages == [
-            "Used cache meta file .grimp_cache/mypackage.meta.json.",
+            f"Used cache meta file {expected_meta_file}.",
             f"Used cache data file {expected_data_file}.",
         ]
 
@@ -661,20 +659,17 @@ class TestCache:
 
         # Assert the cache is written afterwards.
         expected_cache_dir = cache_dir.rstrip(file_system.sep) if cache_dir else ".grimp_cache"
+        expected_meta_file_name = expected_data_file_name.replace(".data.json", ".meta.json")
         assert set(caplog.messages) == {
             f"No cache file: {expected_cache_dir}/{expected_data_file_name}.",
-            f"No cache file: {expected_cache_dir}/blue.meta.json.",
-            f"No cache file: {expected_cache_dir}/green.meta.json.",
+            f"No cache file: {expected_cache_dir}/{expected_meta_file_name}.",
             f"Wrote data cache file {expected_cache_dir}/{expected_data_file_name}.",
-            f"Wrote meta cache file {expected_cache_dir}/blue.meta.json.",
-            f"Wrote meta cache file {expected_cache_dir}/green.meta.json.",
+            f"Wrote meta cache file {expected_cache_dir}/{expected_meta_file_name}.",
         }
         expected = {
-            f"{expected_cache_dir}/blue.meta.json": {
+            f"{expected_cache_dir}/{expected_meta_file_name}": {
                 blue_one.name: mtimes[blue_one],
                 blue_two.name: mtimes[blue_two],
-            },
-            f"{expected_cache_dir}/green.meta.json": {
                 green_one.name: mtimes[green_one],
                 green_two.name: mtimes[green_two],
             },
@@ -693,10 +688,10 @@ class TestCache:
                 },
             },
         }
-        for filename, expected_deserialized in expected.items():
-            serialized = file_system.read(filename)
-            deserialized = _unflake(json.loads(serialized))
-            assert deserialized == expected_deserialized
+        actual = {
+            filename: _unflake(json.loads(file_system.read(filename))) for filename in expected
+        }
+        assert actual == expected
 
     def test_write_to_cache_adds_marker_files(self):
         some_cache_dir = "/tmp/some-cache-dir"
