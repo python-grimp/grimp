@@ -19,11 +19,7 @@ PrimitiveFormat = dict[str, list[tuple[str, int | None, str]]]
 
 class CacheFileNamer:
     @classmethod
-    def make_meta_file_name(cls, found_package: FoundPackage) -> str:
-        return f"{found_package.name}.meta.json"
-
-    @classmethod
-    def make_data_file_name(
+    def make_cache_key(
         cls,
         found_packages: set[FoundPackage],
         include_external_packages: bool,
@@ -37,10 +33,7 @@ class CacheFileNamer:
         # Use a hash algorithm with a limited size to avoid cache filenames that are too long
         # the filesystem, which can happen if there are more than a few root packages
         # being analyzed.
-        safe_unicode_identifier = hashlib.blake2b(
-            bytes_identifier, digest_size=20, usedforsecurity=False
-        ).hexdigest()
-        return f"{safe_unicode_identifier}.data.json"
+        return hashlib.blake2b(bytes_identifier, digest_size=20, usedforsecurity=False).hexdigest()
 
     @classmethod
     def make_data_file_unique_string(
@@ -75,7 +68,9 @@ class Cache(AbstractCache):
         super().__init__(*args, **kwargs)
         self._mtime_map: dict[str, float] = {}
         self._data_map: dict[Module, set[DirectImport]] = {}
-        self._namer = namer
+        self._cache_key = namer.make_cache_key(
+            self.found_packages, self.include_external_packages, self.exclude_type_checking_imports
+        )
 
     @classmethod
     def setup(
@@ -125,14 +120,7 @@ class Cache(AbstractCache):
     ) -> None:
         self._write_marker_files_if_not_already_there()
         # Write data file.
-        data_cache_filename = self.file_system.join(
-            self.cache_dir,
-            self._namer.make_data_file_name(
-                found_packages=self.found_packages,
-                include_external_packages=self.include_external_packages,
-                exclude_type_checking_imports=self.exclude_type_checking_imports,
-            ),
-        )
+        data_cache_filename = self._cache_path("data")
         rust.write_cache_data_map_file(
             filename=data_cache_filename,
             imports_by_module=imports_by_module,
@@ -141,32 +129,21 @@ class Cache(AbstractCache):
 
         logger.info(f"Wrote data cache file {data_cache_filename}.")
 
-        # Write meta files.
-        for found_package in self.found_packages:
-            meta_filename = self.file_system.join(
-                self.cache_dir, self._namer.make_meta_file_name(found_package)
-            )
-            mtime_map = {
-                module_file.module.name: module_file.mtime
-                for module_file in found_package.module_files
-            }
-            serialized_meta = json.dumps(mtime_map)
-            self.file_system.write(meta_filename, serialized_meta)
-            logger.info(f"Wrote meta cache file {meta_filename}.")
+        # Store timestamps for the same graph configuration as the import data.
+        meta_filename = self._cache_path("meta")
+        mtime_map = {
+            module_file.module.name: module_file.mtime
+            for found_package in self.found_packages
+            for module_file in found_package.module_files
+        }
+        self.file_system.write(meta_filename, json.dumps(mtime_map))
+        logger.info(f"Wrote meta cache file {meta_filename}.")
 
     def _build_mtime_map(self) -> None:
-        self._mtime_map = self._read_mtime_map_files()
+        self._mtime_map = self._read_mtime_map_file()
 
-    def _read_mtime_map_files(self) -> dict[str, float]:
-        all_mtimes: dict[str, float] = {}
-        for found_package in self.found_packages:
-            all_mtimes.update(self._read_mtime_map_file(found_package))
-        return all_mtimes
-
-    def _read_mtime_map_file(self, found_package: FoundPackage) -> dict[str, float]:
-        meta_cache_filename = self.file_system.join(
-            self.cache_dir, self._namer.make_meta_file_name(found_package)
-        )
+    def _read_mtime_map_file(self) -> dict[str, float]:
+        meta_cache_filename = self._cache_path("meta")
         try:
             serialized = self.file_system.read(meta_cache_filename)
         except FileNotFoundError:
@@ -185,14 +162,7 @@ class Cache(AbstractCache):
         self._data_map = self._read_data_map_file()
 
     def _read_data_map_file(self) -> dict[Module, set[DirectImport]]:
-        data_cache_filename = self.file_system.join(
-            self.cache_dir,
-            self._namer.make_data_file_name(
-                found_packages=self.found_packages,
-                include_external_packages=self.include_external_packages,
-                exclude_type_checking_imports=self.exclude_type_checking_imports,
-            ),
-        )
+        data_cache_filename = self._cache_path("data")
         try:
             imports_by_module = rust.read_cache_data_map_file(
                 data_cache_filename, self.file_system
@@ -213,8 +183,8 @@ class Cache(AbstractCache):
         logger.info(f"Used cache data file {data_cache_filename}.")
         return imports_by_module
 
-    def _build_data_cache_filename(self, found_package: FoundPackage) -> str:
-        return self.file_system.join(self.cache_dir, f"{found_package.name}.data.json")
+    def _cache_path(self, kind: str) -> str:
+        return self.file_system.join(self.cache_dir, f"{self._cache_key}.{kind}.json")
 
     def _write_marker_files_if_not_already_there(self) -> None:
         marker_files_info = (

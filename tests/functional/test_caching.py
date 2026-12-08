@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -29,6 +30,8 @@ cachingpackage.utils: cachingpackage.one, cachingpackage.two.alpha
 CACHING_PATH = Path(__file__).parent.parent / "assets" / "caching"
 PACKAGE_COPY_SOURCE = CACHING_PATH / "cachingpackage_to_copy"
 PACKAGE_COPY_DESTINATION = CACHING_PATH / "cachingpackage"
+# Blake2B digest of "cachingpackage".
+CACHINGPACKAGE_KEY = "27aa562ad2a4745eb20ecf156430dbfeb0e90610"
 
 
 @pytest.fixture
@@ -64,9 +67,8 @@ def test_build_graph_uses_cache(copied_cachingpackage):
             == real_import_details
         )
 
-        meta_file = Path(cache_dir) / "cachingpackage.meta.json"
-        # Blake2B 20-character hash of "cachingpackage".
-        data_file = Path(cache_dir) / "27aa562ad2a4745eb20ecf156430dbfeb0e90610.data.json"
+        meta_file = Path(cache_dir) / f"{CACHINGPACKAGE_KEY}.meta.json"
+        data_file = Path(cache_dir) / f"{CACHINGPACKAGE_KEY}.data.json"
 
         assert meta_file.exists()
         assert data_file.exists()
@@ -110,6 +112,51 @@ def test_build_graph_uses_cache(copied_cachingpackage):
         )
 
 
+@pytest.mark.parametrize(
+    "extra_roots, options",
+    (
+        (("lazyimports",), {}),
+        ((), {"include_external_packages": True}),
+        ((), {"exclude_type_checking_imports": True}),
+    ),
+)
+def test_refreshing_another_graph_does_not_validate_stale_imports(
+    copied_cachingpackage, tmp_path, extra_roots, options
+):
+    cache_dir = str(tmp_path)
+    build_graph("cachingpackage", cache_dir=cache_dir)
+    build_graph("cachingpackage", *extra_roots, cache_dir=cache_dir, **options)
+
+    source = PACKAGE_COPY_DESTINATION / "two" / "alpha.py"
+    mtime = source.stat().st_mtime + 10
+    source.write_text("")
+    os.utime(source, (mtime, mtime))
+
+    build_graph("cachingpackage", *extra_roots, cache_dir=cache_dir, **options)
+    graph = build_graph("cachingpackage", cache_dir=cache_dir)
+    assert not graph.direct_import_exists(
+        importer="cachingpackage.two.alpha", imported="cachingpackage.one.alpha"
+    )
+
+
+def test_cache_with_legacy_metadata_is_rebuilt(copied_cachingpackage, tmp_path):
+    cache_dir = str(tmp_path)
+    build_graph("cachingpackage", cache_dir=cache_dir)
+
+    # Keep the data filename and move metadata to the old package-specific filename.
+    meta_file = tmp_path / f"{CACHINGPACKAGE_KEY}.meta.json"
+    meta_file.rename(tmp_path / "cachingpackage.meta.json")
+    data_file = tmp_path / f"{CACHINGPACKAGE_KEY}.data.json"
+    _manipulate_data_file(data_file, "from ..one import alpha", "BOGUS legacy contents")
+
+    graph = build_graph("cachingpackage", cache_dir=cache_dir)
+    details = graph.get_import_details(
+        importer="cachingpackage.two.alpha", imported="cachingpackage.one.alpha"
+    )
+    assert details[0]["line_contents"] == "from ..one import alpha"
+    assert meta_file.is_file()
+
+
 def test_cache_preserves_is_lazy():
     with tempfile.TemporaryDirectory() as cache_dir:
         # First build populates the cache from source.
@@ -135,7 +182,7 @@ def test_data_file_records_version_and_is_lazy(copied_cachingpackage):
     with tempfile.TemporaryDirectory() as cache_dir:
         build_graph("cachingpackage", cache_dir=cache_dir)
 
-        data_file = Path(cache_dir) / "27aa562ad2a4745eb20ecf156430dbfeb0e90610.data.json"
+        data_file = Path(cache_dir) / f"{CACHINGPACKAGE_KEY}.data.json"
         data = json.loads(data_file.read_text())
 
         assert data["version"] == 2
@@ -150,7 +197,7 @@ def test_cache_with_different_version_is_rebuilt(copied_cachingpackage, caplog):
     with tempfile.TemporaryDirectory() as cache_dir:
         build_graph("cachingpackage", cache_dir=cache_dir)
 
-        data_file = Path(cache_dir) / "27aa562ad2a4745eb20ecf156430dbfeb0e90610.data.json"
+        data_file = Path(cache_dir) / f"{CACHINGPACKAGE_KEY}.data.json"
         # Simulate a cache file written by a different (e.g. older) format: no version field,
         # legacy 3-tuple rows, and bogus line contents. If this file were mistakenly used, the
         # details below would contain the bogus contents instead of the real ones.
