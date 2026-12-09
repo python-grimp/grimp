@@ -27,7 +27,12 @@ class ImportLibPackageFinder(AbstractPackageFinder):
         if spec.has_location and spec.origin:
             if self._has_a_non_namespace_parent(spec):
                 raise exceptions.NotATopLevelModule
-            if not spec.submodule_search_locations and spec.origin.endswith(".py"):
+            if (
+                not spec.submodule_search_locations
+                and spec.origin.endswith(".py")
+                # Exclude modules not stored as plain files, e.g. inside a zip archive.
+                and file_system.exists(spec.origin)
+            ):
                 return {spec.origin}
             if not self._is_a_package(spec, file_system):
                 raise exceptions.NotATopLevelModule

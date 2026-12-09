@@ -218,10 +218,9 @@ fn _determine_module_filename(
     found_package: &FoundPackage,
     file_system: &Box<dyn FileSystem + Send + Sync>,
 ) -> io::Result<String> {
-    if module.name == found_package.name
-        && found_package.directory.ends_with(".py")
-        && file_system.exists(&found_package.directory)
-    {
+    if module.name == found_package.name && found_package.directory.ends_with(".py") {
+        // The found package is a standalone module; its directory is the module file.
+        // If it no longer exists, the subsequent read will report that.
         return Ok(found_package.directory.clone());
     }
 
