@@ -6,6 +6,7 @@ latest
 ------
 
 * Support standalone Python modules as graph roots, including alongside other root packages.
+* Fix crash on relative imports beyond the top-level package.
 
 3.20 (2026-11-13)
 -----------------
