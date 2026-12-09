@@ -1,5 +1,6 @@
 import importlib
 import os
+import zipfile
 
 import pytest
 
@@ -180,3 +181,14 @@ def test_package_ignores_relative_imports_beyond_top_level(source_tree, include_
 
     assert graph.modules == {"single_pkg_rel", "single_pkg_rel.child"}
     assert graph.direct_import_exists(importer="single_pkg_rel", imported="single_pkg_rel.child")
+
+
+def test_standalone_root_inside_a_zip_archive_is_rejected(tmp_path, monkeypatch):
+    archive = tmp_path / "bundle.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("single_zipped.py", "import os\n")
+    monkeypatch.syspath_prepend(str(archive))
+    importlib.invalidate_caches()
+
+    with pytest.raises(exceptions.NotATopLevelModule):
+        build_graph("single_zipped", cache_dir=None)

@@ -1252,3 +1252,22 @@ def _module_to_module_file(module: Module) -> ModuleFile:
 
 def _modules_to_module_files(modules: Set[Module]) -> frozenset[ModuleFile]:
     return frozenset({_module_to_module_file(module) for module in modules})
+
+
+def test_missing_standalone_module_file_raises_file_not_found():
+    module_file = _module_to_module_file(Module("standalone"))
+    file_system = rust.FakeBasicFileSystem(content_map={})
+
+    with override_settings(FILE_SYSTEM=file_system), pytest.raises(FileNotFoundError):
+        scanning.scan_imports(
+            {module_file},
+            found_packages={
+                FoundPackage(
+                    name="standalone",
+                    directory="/path/to/standalone.py",
+                    module_files=frozenset({module_file}),
+                )
+            },
+            include_external_packages=False,
+            exclude_type_checking_imports=False,
+        )
