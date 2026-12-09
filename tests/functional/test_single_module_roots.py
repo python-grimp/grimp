@@ -131,3 +131,52 @@ def test_standalone_root_cache_tracks_the_source_file(source_tree, tmp_path):
 def test_roots_without_standalone_python_source_are_rejected(module):
     with pytest.raises(exceptions.NotATopLevelModule):
         build_graph(module, cache_dir=None)
+
+
+@pytest.mark.parametrize("include_external_packages", [False, True])
+@pytest.mark.parametrize(
+    "import_statement", ["from . import x", "from .. import x", "from .x import y"]
+)
+def test_standalone_root_ignores_relative_imports_beyond_top_level(
+    source_tree, include_external_packages, import_statement
+):
+    source_tree("single_relative.py", f"{import_statement}\nimport os\n")
+
+    graph = build_graph(
+        "single_relative", include_external_packages=include_external_packages, cache_dir=None
+    )
+
+    assert graph.modules == (
+        {"single_relative", "os"} if include_external_packages else {"single_relative"}
+    )
+
+
+@pytest.mark.parametrize("include_external_packages", [False, True])
+def test_standalone_root_in_a_namespace_ignores_relative_imports_beyond_top_level(
+    source_tree, include_external_packages
+):
+    source_tree("single_ns_rel/one.py", "from .. import x\nfrom ... import y\nfrom . import two\n")
+    source_tree("single_ns_rel/two.py", "")
+
+    graph = build_graph(
+        "single_ns_rel.one",
+        "single_ns_rel.two",
+        include_external_packages=include_external_packages,
+        cache_dir=None,
+    )
+
+    assert graph.modules == {"single_ns_rel.one", "single_ns_rel.two"}
+    assert graph.direct_import_exists(importer="single_ns_rel.one", imported="single_ns_rel.two")
+
+
+@pytest.mark.parametrize("include_external_packages", [False, True])
+def test_package_ignores_relative_imports_beyond_top_level(source_tree, include_external_packages):
+    source_tree("single_pkg_rel/__init__.py", "from .. import x\nfrom . import child\n")
+    source_tree("single_pkg_rel/child.py", "from ... import y\nfrom .. import single_pkg_rel\n")
+
+    graph = build_graph(
+        "single_pkg_rel", include_external_packages=include_external_packages, cache_dir=None
+    )
+
+    assert graph.modules == {"single_pkg_rel", "single_pkg_rel.child"}
+    assert graph.direct_import_exists(importer="single_pkg_rel", imported="single_pkg_rel.child")
