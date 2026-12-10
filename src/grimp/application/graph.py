@@ -208,7 +208,12 @@ class ImportGraph:
     # --------------
 
     def direct_import_exists(
-        self, *, importer: str, imported: str, as_packages: bool = False
+        self,
+        *,
+        importer: str,
+        imported: str,
+        as_packages: bool = False,
+        ignore_overlap: bool = False,
     ) -> bool:
         """
         Whether or not the importer module directly imports the imported module.
@@ -218,9 +223,20 @@ class ImportGraph:
             imported:     Name of the imported module.
             as_packages:  Whether or not to treat the supplied modules as individual modules,
                           or as entire packages (including any descendants).
+            ignore_overlap:
+                         If importer and imported overlap (i.e. one is a descendant of the other)
+                         then, instead of raising ValueError, ignore any imports within the
+                         overlapping module. Example: if importer is foo and imported is foo.blue,
+                         an import like foo.blue.one -> foo.blue.two would be ignored because it's
+                         within the overlapping module (foo.blue). However, foo.green ->
+                         foo.blue.two would count. This parameter can only be True when
+                         as_packages is also True. Default False.
         """
         return self._rustgraph.direct_import_exists(
-            importer=importer, imported=imported, as_packages=as_packages
+            importer=importer,
+            imported=imported,
+            as_packages=as_packages,
+            ignore_overlap=ignore_overlap,
         )
 
     def find_modules_directly_imported_by(self, module: str, as_package: bool = False) -> set[str]:
@@ -370,7 +386,11 @@ class ImportGraph:
         return self._rustgraph.find_upstream_modules(module, as_package)
 
     def find_shortest_chain(
-        self, importer: str, imported: str, as_packages: bool = False
+        self,
+        importer: str,
+        imported: str,
+        as_packages: bool = False,
+        ignore_overlap: bool = False,
     ) -> tuple[str, ...] | None:
         """
         Attempt to find the shortest chain of imports between two modules, in the direction
@@ -381,6 +401,14 @@ class ImportGraph:
                          or as packages (including any descendants, if there are any). If
                          treating them as subpackages, all descendants of the supplied modules
                          will be checked too.
+            ignore_overlap:
+                         If importer and imported overlap (i.e. one is a descendant of the other)
+                         then, instead of raising ValueError, ignore any imports within the
+                         overlapping module. Example: if importer is foo and imported is foo.blue,
+                         an import like foo.blue.one -> foo.blue.two would be ignored because it's
+                         within the overlapping module (foo.blue). However, foo.green ->
+                         foo.blue.two would count. This parameter can only be True when
+                         as_packages is also True. Default False.
 
         Returns:
             Tuple of module names, from importer to imported, or None if no chain exists.
@@ -390,11 +418,17 @@ class ImportGraph:
                 msg = f"Module {module} is not present in the graph."
                 raise ValueError(msg)
 
-        chain = self._rustgraph.find_shortest_chain(importer, imported, as_packages)
+        chain = self._rustgraph.find_shortest_chain(
+            importer, imported, as_packages, ignore_overlap
+        )
         return tuple(chain) if chain else None
 
     def find_shortest_chains(
-        self, importer: str, imported: str, as_packages: bool = True
+        self,
+        importer: str,
+        imported: str,
+        as_packages: bool = True,
+        ignore_overlap: bool = False,
     ) -> set[tuple[str, ...]]:
         """
         Find the shortest import chains that exist between the importer and imported, and
@@ -405,12 +439,24 @@ class ImportGraph:
         The default behavior is to treat the import and imported as packages, however, if
         as_packages is False, both the importer and imported will be treated as modules instead.
 
+        If ignore_overlap is True, and one of the modules is a package containing the other,
+        imports within the overlapping module are ignored, rather than a ValueError being raised.
+        This can only be True if as_packages is also True.
+
         Returns:
             A set of tuples of strings. Each tuple is ordered from importer to imported modules.
         """
-        return self._rustgraph.find_shortest_chains(importer, imported, as_packages)
+        return self._rustgraph.find_shortest_chains(
+            importer, imported, as_packages, ignore_overlap
+        )
 
-    def chain_exists(self, importer: str, imported: str, as_packages: bool = False) -> bool:
+    def chain_exists(
+        self,
+        importer: str,
+        imported: str,
+        as_packages: bool = False,
+        ignore_overlap: bool = False,
+    ) -> bool:
         """
         Return whether any chain of imports exists between the two modules, in the direction
         of importer to imported. In other words, does the importer depend on the imported?
@@ -420,8 +466,16 @@ class ImportGraph:
                          or as packages (including any descendants, if there are any). If
                          treating them as subpackages, all descendants of the supplied modules
                          will be checked too.
+            ignore_overlap:
+                         If importer and imported overlap (i.e. one is a descendant of the other)
+                         then, instead of raising ValueError, ignore any imports within the
+                         overlapping module. Example: if importer is foo and imported is foo.blue,
+                         an import like foo.blue.one -> foo.blue.two would be ignored because it's
+                         within the overlapping module (foo.blue). However, foo.green ->
+                         foo.blue.two would count. This parameter can only be True when
+                         as_packages is also True. Default False.
         """
-        return self._rustgraph.chain_exists(importer, imported, as_packages)
+        return self._rustgraph.chain_exists(importer, imported, as_packages, ignore_overlap)
 
     # High level analysis
     # -------------------
