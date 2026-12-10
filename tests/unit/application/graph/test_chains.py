@@ -138,7 +138,7 @@ class TestFindShortestChain:
         graph.add_module(importer)
         graph.add_module(imported)
 
-        with pytest.raises(ValueError, match=re.escape("Modules have shared descendants.")):
+        with pytest.raises(ValueError, match=re.escape("Modules overlap.")):
             graph.find_shortest_chain(importer=importer, imported=imported, as_packages=True)
 
     def test_find_shortest_chain_copes_with_cycle(self):
@@ -220,7 +220,7 @@ class TestFindShortestChains:
         graph.add_module(importer)
         graph.add_module(imported)
 
-        with pytest.raises(ValueError, match=re.escape("Modules have shared descendants.")):
+        with pytest.raises(ValueError, match=re.escape("Modules overlap.")):
             graph.find_shortest_chains(importer=importer, imported=imported, as_packages=True)
 
     @pytest.mark.parametrize(

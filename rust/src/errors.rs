@@ -19,8 +19,8 @@ pub enum GrimpError {
     #[error("Container {0} does not exist.")]
     NoSuchContainer(String),
 
-    #[error("Modules have shared descendants.")]
-    SharedDescendants,
+    #[error("Modules overlap.")]
+    ModulesOverlap,
 
     #[error("{0} is not a valid module expression.")]
     InvalidModuleExpression(String),
@@ -56,7 +56,7 @@ impl From<GrimpError> for PyErr {
             GrimpError::NoSuchContainer(_) => {
                 exceptions::NoSuchContainer::new_err(value.to_string())
             }
-            GrimpError::SharedDescendants => PyValueError::new_err(value.to_string()),
+            GrimpError::ModulesOverlap => PyValueError::new_err(value.to_string()),
             GrimpError::InvalidModuleExpression(_) => {
                 exceptions::InvalidModuleExpression::new_err(value.to_string())
             }

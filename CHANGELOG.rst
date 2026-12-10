@@ -8,6 +8,8 @@ latest
 * Support standalone Python modules as graph roots, including alongside other root packages.
 * Fix crash on relative imports beyond the top-level package.
 * Prevent stale imports when overlapping graph configurations use the same cache directory.
+* Change the ``ValueError`` message raised when modules overlap (e.g. one package contains the other)
+  to "Modules overlap.".
 
 3.20 (2026-11-13)
 -----------------
