@@ -59,7 +59,7 @@ impl Graph {
             importers.extend_with_descendants(self);
             importeds.extend_with_descendants(self);
             if !importers.is_disjoint(&importeds) {
-                return Err(GrimpError::SharedDescendants);
+                return Err(GrimpError::ModulesOverlap);
             }
         }
         Ok((importers, importeds))

@@ -30,7 +30,7 @@ impl Graph {
             for node in &nodes {
                 for descendant in self.get_module_descendants(*node).tokens() {
                     if nodes.contains(&descendant) {
-                        return Err(GrimpError::SharedDescendants);
+                        return Err(GrimpError::ModulesOverlap);
                     }
                 }
             }

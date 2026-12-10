@@ -37,7 +37,7 @@ pub fn find_shortest_path(
     excluded_imports: &FxHashMap<ModuleToken, FxHashSet<ModuleToken>>,
 ) -> GrimpResult<Option<Vec<ModuleToken>>> {
     if !(from_modules & to_modules).is_empty() {
-        return Err(GrimpError::SharedDescendants);
+        return Err(GrimpError::ModulesOverlap);
     }
 
     let mut predecessors: FxIndexMap<ModuleToken, Option<ModuleToken>> = from_modules

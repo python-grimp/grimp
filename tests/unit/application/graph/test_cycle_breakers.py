@@ -250,13 +250,13 @@ class TestNominateCycleBreakersBetweenMultiplePackages:
     def test_overlapping_packages_raise_value_error(self):
         graph = _build_acyclic_graph()
 
-        with pytest.raises(ValueError, match="shared descendants"):
+        with pytest.raises(ValueError, match="Modules overlap"):
             graph.nominate_cycle_breakers("pkg", "pkg.foo")
 
     def test_overlapping_packages_raise_value_error_regardless_of_order(self):
         graph = _build_acyclic_graph()
 
-        with pytest.raises(ValueError, match="shared descendants"):
+        with pytest.raises(ValueError, match="Modules overlap"):
             graph.nominate_cycle_breakers("pkg.foo", "pkg")
 
     def test_acyclic_between_packages(self):
