@@ -124,6 +124,23 @@ class TestFindShortestChain:
         with pytest.raises(ValueError, match=re.escape("Module bar is not present in the graph.")):
             graph.find_shortest_chain(importer="foo", imported="bar")
 
+    @pytest.mark.parametrize(
+        "importer, imported",
+        (
+            ("green", "green.one"),
+            ("green.one", "green"),
+        ),
+    )
+    def test_raises_value_error_for_shared_descendants_when_as_packages_true(
+        self, importer: str, imported: str
+    ):
+        graph = ImportGraph()
+        graph.add_module(importer)
+        graph.add_module(imported)
+
+        with pytest.raises(ValueError, match=re.escape("Modules have shared descendants.")):
+            graph.find_shortest_chain(importer=importer, imported=imported, as_packages=True)
+
     def test_find_shortest_chain_copes_with_cycle(self):
         graph = ImportGraph()
         a, b, c, d, e = "blue", "green", "orange", "yellow", "purple"
