@@ -131,15 +131,63 @@ class TestFindShortestChain:
             ("green.one", "green"),
         ),
     )
-    def test_raises_value_error_for_shared_descendants_when_as_packages_true(
+    def test_raises_value_error_for_overlap_when_as_packages_true(
         self, importer: str, imported: str
     ):
         graph = ImportGraph()
         graph.add_module(importer)
         graph.add_module(imported)
 
-        with pytest.raises(ValueError, match=re.escape("Modules overlap.")):
+        with pytest.raises(
+            ValueError,
+            match=re.escape(
+                "Modules overlap; you may ignore imports within the overlap by passing ignore_overlap=True."
+            ),
+        ):
             graph.find_shortest_chain(importer=importer, imported=imported, as_packages=True)
+
+    @pytest.mark.parametrize(
+        "importer, imported, expected_result",
+        (
+            # Outer package to inner package.
+            ("pkg", "pkg.inner", ("pkg.other", "pkg.inner.leaf")),
+            # Inner package to outer package.
+            ("pkg.inner", "pkg", ("pkg.inner.leaf", "pkg.other2")),
+        ),
+    )
+    def test_ignore_overlap(self, importer: str, imported: str, expected_result: tuple):
+        graph = ImportGraph()
+        for module in ("pkg", "pkg.inner", "pkg.inner.leaf", "pkg.other", "pkg.other2"):
+            graph.add_module(module)
+        graph.add_import(importer="pkg.other", imported="pkg.inner.leaf")
+        graph.add_import(importer="pkg.inner.leaf", imported="pkg.other2")
+
+        result = graph.find_shortest_chain(
+            importer=importer, imported=imported, as_packages=True, ignore_overlap=True
+        )
+
+        assert result == expected_result
+
+    def test_ignore_overlap_raises_value_error_if_not_as_packages(self):
+        graph = ImportGraph()
+        graph.add_import(importer="pkg", imported="pkg.inner")
+
+        with pytest.raises(
+            ValueError,
+            match=re.escape("ignore_overlap=True can only be used if as_packages=True."),
+        ):
+            graph.find_shortest_chain(importer="pkg", imported="pkg.inner", ignore_overlap=True)
+
+    def test_ignore_overlap_with_same_module_finds_nothing(self):
+        graph = ImportGraph()
+        graph.add_module("pkg")
+        graph.add_import(importer="pkg.a", imported="pkg.b")
+
+        result = graph.find_shortest_chain(
+            importer="pkg", imported="pkg", as_packages=True, ignore_overlap=True
+        )
+
+        assert result is None
 
     def test_find_shortest_chain_copes_with_cycle(self):
         graph = ImportGraph()
@@ -213,14 +261,19 @@ class TestFindShortestChains:
             ("green.one", "green"),
         ),
     )
-    def test_modules_with_shared_descendants_raises_value_error_when_as_packages_true(
+    def test_modules_with_overlap_raises_value_error_when_as_packages_true(
         self, importer: str, imported: str
     ):
         graph = ImportGraph()
         graph.add_module(importer)
         graph.add_module(imported)
 
-        with pytest.raises(ValueError, match=re.escape("Modules overlap.")):
+        with pytest.raises(
+            ValueError,
+            match=re.escape(
+                "Modules overlap; you may ignore imports within the overlap by passing ignore_overlap=True."
+            ),
+        ):
             graph.find_shortest_chains(importer=importer, imported=imported, as_packages=True)
 
     @pytest.mark.parametrize(
@@ -230,7 +283,7 @@ class TestFindShortestChains:
             ("green.one", "green"),
         ),
     )
-    def test_modules_with_shared_descendants_allowed_when_as_packages_false(
+    def test_modules_with_overlap_allowed_when_as_packages_false(
         self, importer: str, imported: str
     ):
         graph = ImportGraph()
@@ -243,6 +296,71 @@ class TestFindShortestChains:
         )
 
         assert result == {(importer, middle, imported)}
+
+    def test_ignore_overlap_when_imported_is_inside_importer(self):
+        graph = ImportGraph()
+        for module in ("pkg", "pkg.inner", "pkg.inner.leaf", "pkg.other", "pkg.other.leaf"):
+            graph.add_module(module)
+        graph.add_import(importer="pkg.other.leaf", imported="pkg.inner.leaf")
+        graph.add_import(importer="pkg.inner.leaf", imported="pkg.inner")  # Within the overlap.
+
+        result = graph.find_shortest_chains(
+            importer="pkg",
+            imported="pkg.inner",
+            as_packages=True,
+            ignore_overlap=True,
+        )
+
+        assert result == {("pkg.other.leaf", "pkg.inner.leaf")}
+
+    def test_ignore_overlap_when_importer_is_inside_imported(self):
+        graph = ImportGraph()
+        for module in ("pkg", "pkg.inner", "pkg.inner.leaf", "pkg.other"):
+            graph.add_module(module)
+        graph.add_import(importer="pkg.inner.leaf", imported="pkg.other")
+        graph.add_import(importer="pkg.other", imported="pkg.inner")  # Wrong direction.
+
+        result = graph.find_shortest_chains(
+            importer="pkg.inner",
+            imported="pkg",
+            as_packages=True,
+            ignore_overlap=True,
+        )
+
+        assert result == {("pkg.inner.leaf", "pkg.other")}
+
+    def test_ignore_overlap_with_identical_modules_finds_nothing(self):
+        graph = ImportGraph()
+        graph.add_module("pkg")
+        graph.add_import(importer="pkg.a", imported="pkg.b")
+
+        result = graph.find_shortest_chains(
+            importer="pkg", imported="pkg", as_packages=True, ignore_overlap=True
+        )
+
+        assert result == set()
+
+    def test_ignore_overlap_has_no_effect_without_overlap(self):
+        graph = ImportGraph()
+        graph.add_module("green")
+        graph.add_module("blue")
+        graph.add_import(importer="green.one", imported="blue.two")
+
+        result = graph.find_shortest_chains(importer="green", imported="blue", ignore_overlap=True)
+
+        assert result == {("green.one", "blue.two")}
+
+    def test_ignore_overlap_raises_value_error_if_not_as_packages(self):
+        graph = ImportGraph()
+        graph.add_import(importer="pkg", imported="pkg.inner")
+
+        with pytest.raises(
+            ValueError,
+            match=re.escape("ignore_overlap=True can only be used if as_packages=True."),
+        ):
+            graph.find_shortest_chains(
+                importer="pkg", imported="pkg.inner", as_packages=False, ignore_overlap=True
+            )
 
     @pytest.mark.parametrize("as_packages", (False, True))
     def test_top_level_import(self, as_packages: bool):
@@ -713,3 +831,43 @@ def test_chain_exists(importer, imported, as_packages, expected_result):
             graph.chain_exists(**kwargs)
     else:
         assert expected_result == graph.chain_exists(**kwargs)
+
+
+class TestChainExistsIgnoreOverlap:
+    @pytest.mark.parametrize(
+        "importer, imported, expected_result",
+        (
+            ("pkg", "pkg.inner", True),
+            ("pkg.inner", "pkg", False),
+        ),
+    )
+    def test_ignore_overlap(self, importer: str, imported: str, expected_result: bool):
+        graph = ImportGraph()
+        for module in ("pkg", "pkg.inner", "pkg.inner.leaf", "pkg.other"):
+            graph.add_module(module)
+        graph.add_import(importer="pkg.other", imported="pkg.inner.leaf")
+
+        result = graph.chain_exists(
+            importer=importer, imported=imported, as_packages=True, ignore_overlap=True
+        )
+
+        assert result is expected_result
+
+    def test_raises_value_error_if_not_as_packages(self):
+        graph = ImportGraph()
+        graph.add_import(importer="pkg", imported="pkg.inner")
+
+        with pytest.raises(
+            ValueError,
+            match=re.escape("ignore_overlap=True can only be used if as_packages=True."),
+        ):
+            graph.chain_exists(importer="pkg", imported="pkg.inner", ignore_overlap=True)
+
+    def test_same_module_finds_nothing(self):
+        graph = ImportGraph()
+        graph.add_module("pkg")
+        graph.add_import(importer="pkg.a", imported="pkg.b")
+
+        assert not graph.chain_exists(
+            importer="pkg", imported="pkg", as_packages=True, ignore_overlap=True
+        )
