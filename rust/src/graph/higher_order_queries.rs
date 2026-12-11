@@ -1,4 +1,4 @@
-use crate::errors::GrimpResult;
+use crate::errors::{GrimpError, GrimpResult};
 use crate::graph::{ExtendWithDescendants, Graph, ModuleToken};
 use derive_new::new;
 use getset::Getters;
@@ -134,7 +134,10 @@ impl Graph {
     ) -> GrimpResult<Option<PackageDependency>> {
         // Shortcut the detailed implementation in the case of no chains.
         // This will be much faster!
-        if !self.chain_exists(from_layer, to_layer, true, false)? {
+        if !self
+            .chain_exists(from_layer, to_layer, true, false)
+            .map_err(GrimpError::without_ignore_overlap_suggestion)?
+        {
             return Ok(None);
         }
 

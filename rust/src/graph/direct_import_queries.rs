@@ -1,4 +1,4 @@
-use crate::errors::GrimpResult;
+use crate::errors::{GrimpError, GrimpResult};
 use crate::graph::{
     EMPTY_IMPORT_DETAILS, EMPTY_MODULE_TOKENS, ExtendWithDescendants, Graph, ModuleIterator,
     ModuleToken, PyImportDetails,
@@ -41,8 +41,9 @@ impl Graph {
     ) -> GrimpResult<FxHashSet<(ModuleToken, ModuleToken)>> {
         let mut all_imports: FxHashSet<(ModuleToken, ModuleToken)> = FxHashSet::default();
 
-        let (importers, importeds) =
-            self.get_importer_and_imported_modules(importer, imported, as_packages, false)?;
+        let (importers, importeds) = self
+            .get_importer_and_imported_modules(importer, imported, as_packages, false)
+            .map_err(GrimpError::without_ignore_overlap_suggestion)?;
 
         for importer_module in importers.iter() {
             if let Some(all_imports_imported_by_this_one) = self.imports.get(*importer_module) {

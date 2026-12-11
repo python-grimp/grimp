@@ -53,6 +53,19 @@ pub enum GrimpError {
     UndecodableFile(String),
 }
 
+impl GrimpError {
+    /// Drop any suggestion to pass `ignore_overlap=True`.
+    ///
+    /// Use this when the error comes back through a public function that has no
+    /// `ignore_overlap` parameter, so the message doesn't suggest one that doesn't exist.
+    pub fn without_ignore_overlap_suggestion(self) -> Self {
+        match self {
+            GrimpError::ModulesOverlapSuggestIgnoreOverlap(_) => GrimpError::ModulesOverlap,
+            other => other,
+        }
+    }
+}
+
 pub type GrimpResult<T> = Result<T, GrimpError>;
 
 impl From<GrimpError> for PyErr {
