@@ -68,14 +68,16 @@ impl Graph {
 
             let shared: FxHashSet<_> = importers.intersection(&importeds).cloned().collect();
             if !shared.is_empty() {
-                if !ignore_overlap {
-                    return Err(GrimpError::ModulesOverlapSuggestIgnoreOverlap);
-                }
-                let outer = if importers.len() >= importeds.len() {
-                    &mut importers
+                // The shared modules are the whole of the inner package, which is the smaller set.
+                let (inner, outer) = if importers.len() >= importeds.len() {
+                    (imported, &mut importers)
                 } else {
-                    &mut importeds
+                    (importer, &mut importeds)
                 };
+                if !ignore_overlap {
+                    let inner_name = self.get_module(inner).unwrap().name();
+                    return Err(GrimpError::ModulesOverlapSuggestIgnoreOverlap(inner_name));
+                }
                 outer.retain(|module| !shared.contains(module));
             }
         }

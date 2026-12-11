@@ -141,7 +141,7 @@ class TestFindShortestChain:
         with pytest.raises(
             ValueError,
             match=re.escape(
-                "Modules overlap; you may ignore imports within the overlap by passing ignore_overlap=True."
+                "Modules overlap; you may ignore imports within green.one by passing ignore_overlap=True."
             ),
         ):
             graph.find_shortest_chain(importer=importer, imported=imported, as_packages=True)
@@ -271,7 +271,7 @@ class TestFindShortestChains:
         with pytest.raises(
             ValueError,
             match=re.escape(
-                "Modules overlap; you may ignore imports within the overlap by passing ignore_overlap=True."
+                "Modules overlap; you may ignore imports within green.one by passing ignore_overlap=True."
             ),
         ):
             graph.find_shortest_chains(importer=importer, imported=imported, as_packages=True)
