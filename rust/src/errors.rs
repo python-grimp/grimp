@@ -22,10 +22,8 @@ pub enum GrimpError {
     #[error("Modules overlap.")]
     ModulesOverlap,
 
-    #[error(
-        "Modules overlap; you may ignore imports within the overlap by passing ignore_overlap=True."
-    )]
-    ModulesOverlapSuggestIgnoreOverlap,
+    #[error("Modules overlap; you may ignore imports within {0} by passing ignore_overlap=True.")]
+    ModulesOverlapSuggestIgnoreOverlap(String),
 
     #[error("ignore_overlap=True can only be used if as_packages=True.")]
     IgnoreOverlapWithoutPackages,
@@ -65,7 +63,7 @@ impl From<GrimpError> for PyErr {
                 exceptions::NoSuchContainer::new_err(value.to_string())
             }
             GrimpError::ModulesOverlap
-            | GrimpError::ModulesOverlapSuggestIgnoreOverlap
+            | GrimpError::ModulesOverlapSuggestIgnoreOverlap(_)
             | GrimpError::IgnoreOverlapWithoutPackages => PyValueError::new_err(value.to_string()),
             GrimpError::InvalidModuleExpression(_) => {
                 exceptions::InvalidModuleExpression::new_err(value.to_string())
