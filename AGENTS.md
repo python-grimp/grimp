@@ -62,8 +62,13 @@ in certain cases, and are optional.
 ## Conventions
 
 - Add a `CHANGELOG.rst` entry (imperative mood) under the `latest` section at the top for
-  any user-facing change; create the section if it doesn't exist.
-- Add yourself to `AUTHORS.rst` for a first contribution.
+  any user-facing change; create the section if it doesn't exist. Keep entries concise:
+  - Say what changed, not why or what it enables. Readers can follow the docs for details.
+    E.g. "Add ``ignore_overlap`` parameter to ``chain_exists``.", not "..., to allow searching
+    between packages where one contains the other."
+  - One line is usually enough; aim for no more than two.
+  - Leave out minor changes such as reworded error messages, unless users are likely to
+    depend on them.- Add yourself to `AUTHORS.rst` for a first contribution.
 - For non-trivial changes, prefer discussing direction in a GitHub issue before large PRs
   (see `CONTRIBUTING.rst`).
 - Update documentation (`docs/`) when adding or changing public API/functionality.
