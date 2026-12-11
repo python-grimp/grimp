@@ -44,12 +44,13 @@ impl Graph {
 
     /// Return the sets of modules to search between, for an importer and an imported module.
     ///
-    /// If `as_packages` is true, each set includes the descendants of the module. In that case, if
-    /// the sets have modules in common (i.e. one module is a descendant of the other, or they are
-    /// the same module), it is an error, unless `ignore_overlap` is true (which is itself an error if `as_packages` is
-    /// false). If it is,
-    /// the shared modules - which are the whole of the inner package - are removed from the outer
-    /// package. If the modules are the same, nothing is left in the importer set.
+    /// If `as_packages` is true, each set includes the descendants of the module. In that case, the
+    /// sets may have modules in common (i.e. one module is a descendant of the other, or they are
+    /// the same module). This is an error unless `ignore_overlap` is true, in which case the shared
+    /// modules - which are the whole of the inner package - are removed from the outer package's
+    /// set. If the modules are the same, the importer set ends up empty.
+    ///
+    /// Passing `ignore_overlap` as true when `as_packages` is false is an error.
     pub fn get_importer_and_imported_modules(
         &self,
         importer: ModuleToken,
