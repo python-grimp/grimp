@@ -2,8 +2,8 @@
 Changelog
 =========
 
-latest
-------
+3.21 (2026-12-11)
+-----------------
 
 * Support standalone Python modules as graph roots, including alongside other root packages.
 * Fix crash on relative imports beyond the top-level package.

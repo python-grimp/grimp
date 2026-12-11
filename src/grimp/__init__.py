@@ -1,4 +1,4 @@
-__version__ = "3.20"
+__version__ = "3.21"
 
 from .application.graph import DetailedImport, Import, ImportGraph
 from .domain.analysis import PackageDependency, Route
