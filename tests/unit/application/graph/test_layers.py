@@ -895,6 +895,21 @@ class TestInvalidLayers:
                 ),
             )
 
+    def test_overlapping_layers_raises_value_error_without_ignore_overlap_suggestion(self):
+        graph = ImportGraph()
+        graph.add_module("mypackage")
+        graph.add_module("mypackage.inner")
+        graph.add_module("mypackage.inner.blue")
+        graph.add_module("mypackage.green")
+        graph.add_import(importer="mypackage.green", imported="mypackage.inner.blue")
+
+        # find_illegal_dependencies_for_layers doesn't take an ignore_overlap argument,
+        # so the error shouldn't suggest passing one.
+        with pytest.raises(ValueError, match=r"^Modules overlap\.$"):
+            graph.find_illegal_dependencies_for_layers(
+                layers=("mypackage", "mypackage.inner"),
+            )
+
 
 # TODO: move test to within Rust.
 @pytest.mark.skip(reason="This only passes if run on its own, due to pyo3_log caching.")
