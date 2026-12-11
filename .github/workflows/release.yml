@@ -16,14 +16,17 @@ permissions:
 
 jobs:
   linux:
+    # Pinned to ubuntu-24.04 rather than ubuntu-latest: on ubuntu-26.04 the 32-bit manylinux2014
+    # container can't resolve DNS (yum can't reach vault.centos.org), so the x86 build fails.
     runs-on: ${{ matrix.platform.runner }}
     strategy:
+      fail-fast: false
       matrix:
         platform:
-          - runner: ubuntu-latest
+          - runner: ubuntu-24.04
             target: x86_64
             interpreters: &full-interpreters '["3.11", "3.12", "3.13", "3.14", "3.14t", "3.15", "3.15t"]'
-          - runner: ubuntu-latest
+          - runner: ubuntu-24.04
             target: x86
             interpreters: *full-interpreters
           # A native arm64 runner, so maturin-action uses the official
@@ -37,13 +40,13 @@ jobs:
           # official manylinux2014 image for them, and no native GitHub-hosted runner for
           # their architectures) doesn't yet bundle Python 3.15/3.15t - it only goes up to
           # 3.14/3.14t.
-          - runner: ubuntu-latest
+          - runner: ubuntu-24.04
             target: armv7
             interpreters: &cross-interpreters '["3.11", "3.12", "3.13", "3.14", "3.14t"]'
-          - runner: ubuntu-latest
+          - runner: ubuntu-24.04
             target: s390x
             interpreters: *cross-interpreters
-          - runner: ubuntu-latest
+          - runner: ubuntu-24.04
             target: ppc64le
             interpreters: *cross-interpreters
     steps:
