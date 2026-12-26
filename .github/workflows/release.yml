@@ -49,6 +49,14 @@ jobs:
           - runner: ubuntu-24.04
             target: ppc64le
             interpreters: *cross-interpreters
+          # manylinux: 2_39 with the rust-cross cross-compilation image bundles
+          # Python 3.14t (unlike manylinux_2_31-cross:riscv64); container is set
+          # explicitly until PyO3/maturin-action@v1 releases PR #497.
+          - runner: ubuntu-24.04
+            target: riscv64
+            interpreters: *cross-interpreters
+            manylinux: '2_39'
+            container: ghcr.io/rust-cross/manylinux_2_39-cross:riscv64
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -61,7 +69,8 @@ jobs:
           target: ${{ matrix.platform.target }}
           args: --release --out dist --interpreter ${{ join(fromJSON(matrix.platform.interpreters), ' ') }}
           sccache: 'true'
-          manylinux: auto
+          manylinux: ${{ matrix.platform.manylinux || 'auto' }}
+          container: ${{ matrix.platform.container }}
       - name: Upload wheels
         uses: actions/upload-artifact@v6
         with:
@@ -88,6 +97,9 @@ jobs:
             interpreters: *cross-interpreters
           - runner: ubuntu-latest
             target: armv7
+            interpreters: *cross-interpreters
+          - runner: ubuntu-latest
+            target: riscv64
             interpreters: *cross-interpreters
     steps:
       - uses: actions/checkout@v5

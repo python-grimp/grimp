@@ -155,6 +155,8 @@ Adding support for a new Python version
      <https://quay.io/repository/pypa/manylinux2014_x86_64?tab=tags>`_
    - ``linux`` job, cross targets (armv7, s390x, ppc64le): `rust-cross manylinux2014-cross
      tags <https://github.com/rust-cross/manylinux-cross/pkgs/container/manylinux2014-cross>`_
+   - ``linux`` job, riscv64 cross target: `rust-cross manylinux_2_39-cross tags
+     <https://github.com/rust-cross/manylinux-cross/pkgs/container/manylinux_2_39-cross>`_
    - ``musllinux`` job (all targets): `rust-cross rust-musl-cross tags
      <https://github.com/rust-cross/rust-musl-cross/pkgs/container/rust-musl-cross>`_
    - ``windows``/``macos`` jobs use ``actions/setup-python``, which installs from

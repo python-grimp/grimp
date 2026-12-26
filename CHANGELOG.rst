@@ -2,6 +2,11 @@
 Changelog
 =========
 
+latest
+------
+
+* Add Linux riscv64 (manylinux and musllinux) wheel builds.
+
 3.21 (2026-12-11)
 -----------------
 
