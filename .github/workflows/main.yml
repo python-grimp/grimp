@@ -1,6 +1,13 @@
 ---
 name: CI
 
+# A newer push to a pull request supersedes the run for the previous one, so
+# cancel that. Every other run gets its own group, so runs on main are never
+# cancelled or held back.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
@@ -12,6 +19,7 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     name: Lint and check docs build
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -35,6 +43,7 @@ jobs:
   test:
     name: Run tests for Python ${{ matrix.python-version }}, ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
 
     strategy:
       matrix:
@@ -62,6 +71,7 @@ jobs:
 
   benchmarks:
       runs-on: codspeed-macro
+      timeout-minutes: 15
       steps:
         - uses: actions/checkout@v5
 
