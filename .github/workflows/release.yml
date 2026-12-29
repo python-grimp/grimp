@@ -52,6 +52,8 @@ jobs:
           # manylinux: 2_39 with the rust-cross cross-compilation image bundles
           # Python 3.14t (unlike manylinux_2_31-cross:riscv64); container is set
           # explicitly until PyO3/maturin-action@v1 releases PR #497.
+          # riscv64 is supported on a best-effort basis: if it blocks a release, see
+          # "If a wheel build blocks a release" in CONTRIBUTING.rst.
           - runner: ubuntu-24.04
             target: riscv64
             interpreters: *cross-interpreters
