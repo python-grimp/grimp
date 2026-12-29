@@ -80,6 +80,7 @@ jobs:
   musllinux:
     runs-on: ${{ matrix.platform.runner }}
     strategy:
+      fail-fast: false
       matrix:
         platform:
           # Unlike the `linux` job, all musllinux targets - including aarch64, even on a
