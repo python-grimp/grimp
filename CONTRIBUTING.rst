@@ -27,9 +27,13 @@ If you are proposing a feature:
 Submitting pull requests
 ========================
 
-Before spending time working on a pull request, we highly recommend filing a Github issue and engaging with the project maintainer (David Seddon) to align on the direction you’re planning to take. This can save a lot of your precious time!
+Before spending time working on a pull request, we recommend filing a GitHub issue and engaging with the `project maintainers <authors.html#maintainers>`_
+to align on the direction you’re planning to take.
 
 This doesn’t apply to trivial pull requests such as spelling corrections.
+
+We welcome pull requests that solve real problems faced by developers.
+Please don’t submit work that fixes hypothetical problems, as it diverts our attention from what’s important.
 
 We recommend installing precommit, which will perform basic linting and testing whenever you commit a file.
 To set this up, run ``just install-precommit``.
@@ -49,6 +53,7 @@ Before requesting a review
       * Add new feature.
 
 - Add yourself to ``AUTHORS.rst``.
+- In the pull request description, describe the real world problem this solves for you.
 - Run ``just full-check`` locally. (If you're a new contributor, CI checks are not run automatically.)
 
 Development
