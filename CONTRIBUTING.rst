@@ -155,6 +155,8 @@ Adding support for a new Python version
      <https://quay.io/repository/pypa/manylinux2014_x86_64?tab=tags>`_
    - ``linux`` job, cross targets (armv7, s390x, ppc64le): `rust-cross manylinux2014-cross
      tags <https://github.com/rust-cross/manylinux-cross/pkgs/container/manylinux2014-cross>`_
+   - ``linux`` job, riscv64 cross target: `rust-cross manylinux_2_39-cross tags
+     <https://github.com/rust-cross/manylinux-cross/pkgs/container/manylinux_2_39-cross>`_
    - ``musllinux`` job (all targets): `rust-cross rust-musl-cross tags
      <https://github.com/rust-cross/rust-musl-cross/pkgs/container/rust-musl-cross>`_
    - ``windows``/``macos`` jobs use ``actions/setup-python``, which installs from
@@ -256,7 +258,36 @@ This is only possible if you're a maintainer.
 8. ``git commit -am "Release v{new version number"``
 9. ``git push``
 10. Wait for tests to pass on CI.
-11. ``git tag v{new version number}``
-12. ``git push --tags``
-13. This should kick start the Github ``release`` workflow, which builds wheels and releases the
+11. Check that all the wheels build, before there's a tag to worry about:
+    ``gh workflow run release.yml --ref main``. This doesn't publish anything, as the
+    publishing job only runs for tags. If a build fails, see below.
+12. ``git tag v{new version number}``
+13. ``git push --tags``
+14. This should kick start the Github ``release`` workflow, which builds wheels and releases the
     project to PyPI.
+
+If a wheel build blocks a release
+---------------------------------
+
+Every wheel build must succeed before anything is published to PyPI. This is deliberate: it
+means we notice broken targets, rather than releasing without some of the wheels.
+
+If a build fails:
+
+1. Rerun the failed jobs, in case the problem was temporary: ``gh run rerun <run-id> --failed``.
+2. If it still fails, look for a quick fix. The cross-compiled targets depend on third-party
+   images, which can change without notice.
+3. If there's no quick fix and the target is riscv64, drop it: remove its entries from the
+   ``linux`` and ``musllinux`` jobs in ``release.yml``, note the removal in ``CHANGELOG.rst``,
+   and open an issue to track restoring it. Users can still install from the source
+   distribution, which needs a Rust toolchain. For other targets, a maintainer should decide.
+4. If the version was already tagged, the tag needs to point to the fixed commit, as the
+   release runs the workflow file from the tag. Only move a tag if nothing has been published
+   to PyPI for that version; otherwise, release a new version.
+
+riscv64 is supported on a best-effort basis because few people are expected to use it, and
+its wheels are cross-compiled without being tested on that platform. See
+`#348 <https://github.com/python-grimp/grimp/pull/348>`_ for the background.
+
+If riscv64 repeatedly blocks releases, consider setting ``continue-on-error`` for it. Releases
+would then go ahead without its wheels, but someone would need to check for missing ones.
