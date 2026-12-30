@@ -76,4 +76,4 @@ in certain cases, and are optional.
 ## Full contributor guide
 
 `CONTRIBUTING.rst` has the complete guide, including benchmarking (Codspeed and local),
-profiling, and the PyPI release process.
+profiling, and the PyPI release process (including what to do if a wheel build blocks a release).

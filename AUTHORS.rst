@@ -16,3 +16,4 @@ Authors
 * Pierre-Yves Le Borgne - https://github.com/pylaterreur
 * Mayank Dhingra - https://github.com/mayankdhingra02
 * Allan Lewis - https://github.com/allanlewis
+* Ludovic Henry - https://github.com/luhenry

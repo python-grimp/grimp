@@ -2,6 +2,11 @@
 Changelog
 =========
 
+latest
+------
+
+* Add Linux riscv64 (manylinux and musllinux) wheels for Python 3.11-3.14.
+
 3.21 (2026-12-11)
 -----------------
 
